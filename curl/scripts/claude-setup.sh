@@ -1,0 +1,66 @@
+#!/bin/bash
+#
+# Claude Code setup for curl development
+#
+# Installs:
+#   - curl skill to ~/.claude/skills/curl/SKILL.md
+#   - Slash commands to ~/.claude/commands/
+#
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROMPTS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+echo "Review prompts directory: $PROMPTS_DIR"
+echo ""
+
+# --- Install Skill ---
+
+SKILL_DIR="$HOME/.claude/skills/curl"
+SKILL_FILE="$SKILL_DIR/SKILL.md"
+SOURCE_SKILL="$PROMPTS_DIR/skills/curl.md"
+
+if [ ! -f "$SOURCE_SKILL" ]; then
+    echo "Error: Source skill file not found: $SOURCE_SKILL"
+    exit 1
+fi
+
+mkdir -p "$SKILL_DIR"
+
+sed "s|{{CURL_REVIEW_PROMPTS_DIR}}|$PROMPTS_DIR|g" "$SOURCE_SKILL" > "$SKILL_FILE"
+
+echo "Installed skill:"
+echo "  $SKILL_FILE"
+
+# --- Install Slash Commands ---
+
+COMMANDS_DIR="$HOME/.claude/commands"
+SLASH_COMMANDS_SRC="$PROMPTS_DIR/slash-commands"
+
+if [ ! -d "$SLASH_COMMANDS_SRC" ]; then
+    echo "Warning: slash-commands directory not found, skipping"
+else
+    mkdir -p "$COMMANDS_DIR"
+
+    echo ""
+    echo "Installed slash commands:"
+
+    for cmd_file in "$SLASH_COMMANDS_SRC"/*.md; do
+        if [ -f "$cmd_file" ]; then
+            cmd_name=$(basename "$cmd_file")
+            sed "s|REVIEW_DIR|$PROMPTS_DIR|g" "$cmd_file" > "$COMMANDS_DIR/$cmd_name"
+            echo "  /$cmd_name"
+        fi
+    done
+fi
+
+echo ""
+echo "Setup complete!"
+echo ""
+echo "Available commands:"
+echo "  /curl-review  - Review a commit for bugs and issues"
+echo "  /curl-debug   - Debug crashes and test failures"
+echo "  /curl-verify  - Verify findings against false positive patterns"
+echo ""
+echo "The curl skill loads automatically in curl trees."
